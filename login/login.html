@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.1.1/css/all.min.css">
+    <meta name="viewport" content="width=\, initial-scale=1.0">
+    
+    <title>Login</title>
+</head>
+<body>
+<div class="container" id="container">
+	<div class="form-container sign-up-container">
+		<form action="#">
+			<h1>Create Account</h1>
+			<div class="social-container">
+				<a href="#" class="social"><i class="fab fa-facebook-f"></i></a>
+				<a href="#" class="social"><i class="fab fa-google-plus-g"></i></a>
+			</div>
+			<span>or use your email for registration</span>
+			<input type="text" placeholder="Name" id="name"/>
+			<input type="email" placeholder="Email" id="email"/>
+			<input type="password" placeholder="Password" id="password"/>
+			
+			<button id="signupBtn" type="button" class="btn">Sign UP</button>
+		</form>
+	</div>
+	<div class="form-container sign-in-container">
+		<form action="#">
+			<span><img class="site-logo" src="../images/site-logo_2.png" alt="loading..." width="100px" height="100px"/></span>
+			<h4>LifeMed</h4>
+			<h1>Log in</h1>
+	
+		
+			<input type="email" placeholder="Email" id="lname"/>
+			<input type="password" placeholder="Password" id="lpassword"/>
+			<button id="loginBtn" type="button" class="btn">Login</button>
+			<!-- History button (navigates to history page) -->
+			
+			
+		</form>
+	</div>
+
+	<div class="overlay-container">
+		<div class="overlay">
+			<div class="overlay-panel overlay-left">
+				<h1>BOOK AN AMBULANCE</h1>
+				<p>To continue with us please login with your personal info</p>
+				<button class="ghost" id="signIn">Log In</button>
+			</div>
+			<div class="overlay-panel overlay-right">
+				<h1>Start journey with us</h1>
+				<p></p>
+				<button class="ghost" id="signUp">Sign Up</button>
+				
+			</div>
+		</div>
+	</div>
+</div>
+      <script src="main.js"></script>
+      <div id="serverStatus" style="position:fixed; right:10px; top:10px; padding:6px 10px; background:#f8d7da; color:#721c24; border-radius:4px; display:none; z-index:9999;">Server offline — start with <code>python -m uvicorn main:app --host 127.0.0.1 --port 8000</code></div>
+	  <script>
+		// Use event listeners and add logging for easier debugging, with enhanced error handling
+		async function signUpUser(name, email, password){
+			console.log('signUpUser called', {name, email});
+			try{
+				const res = await fetch('http://127.0.0.1:8000/register', {
+					method: 'POST',
+					headers: {'Content-Type': 'application/json'},
+					body: JSON.stringify({name, email, password})
+				});
+				if(!res.ok){
+					const err = await res.json().catch(()=>({detail:res.statusText}));
+					alert(err.detail || 'Registration failed');
+					return;
+				}
+				const data = await res.json();
+				alert(data.message || 'Registered successfully');			// store username/email for further actions like booking
+			sessionStorage.setItem('username', name);
+			sessionStorage.setItem('useremail', email);				window.location.href = '../index.html';
+			}catch(e){
+				console.error('Registration error', e);
+				alert('Registration error: '+e.message);
+			}
+		}
+		async function signInUser(email, password){
+			console.log('signInUser called', {email});
+			try{
+				const res = await fetch('http://127.0.0.1:8000/login', {
+					method: 'POST',
+					headers: {'Content-Type': 'application/json'},
+					body: JSON.stringify({email, password})
+				});
+				if(!res.ok){
+					const err = await res.json().catch(()=>({detail:res.statusText}));
+					alert(err.detail || 'Login failed');
+					return;
+				}
+				const data = await res.json();
+			// Personalized welcome alert
+			const nameToShow = data.name || email.split('@')[0];
+			alert('Welcome ' + nameToShow + '!');
+				if(data.name) sessionStorage.setItem('username', data.name);			sessionStorage.setItem('useremail', email);				window.location.href = '../index.html';
+			}catch(e){
+				console.error('Login error', e);
+				alert('Login error: '+e.message);
+			}
+		}
+
+		// Attach listeners on DOMContentLoaded to ensure elements exist
+		document.addEventListener('DOMContentLoaded', () => {
+			const signupBtn = document.getElementById('signupBtn');
+			const loginBtn = document.getElementById('loginBtn');
+			if(signupBtn){
+				signupBtn.addEventListener('click', () => {
+					const name = document.getElementById('name').value.trim();
+					const email = document.getElementById('email').value.trim();
+					const password = document.getElementById('password').value;
+					if(!name || !email || !password){ alert('Please fill all signup fields'); return; }
+					signUpUser(name, email, password);
+				});
+			}
+			if(loginBtn){
+				loginBtn.addEventListener('click', () => {
+					const email = document.getElementById('lname').value.trim();
+					const password = document.getElementById('lpassword').value;
+					if(!email || !password){ alert('Please enter email and password'); return; }
+					signInUser(email, password);
+				});
+			}
+
+		});
+		
+	  </script>
+
+  <!-- Enhancement script: improved error handling and server status -->
+  <script>
+    (function(){
+      async function checkServerBanner(){
+        const banner = document.getElementById('serverStatus');
+        try{
+          const r = await fetch('http://127.0.0.1:8000/', {method:'HEAD', mode:'cors'});
+          if(!r.ok) throw new Error('non-ok');
+          if(banner) banner.style.display = 'none';
+        }catch(e){
+          if(banner) banner.style.display = 'block';
+        }
+      }
+      window.addEventListener('load', checkServerBanner);
+
+      // If the original functions failed due to server being down, show actionable alert instead
+      const origSignUp = window.signUpUser;
+      const origSignIn = window.signInUser;
+      window.signUpUser = async function(name,email,password){
+        try{ return await origSignUp(name,email,password); }
+        catch(e){
+          console.error('signUpUser wrapper caught', e);
+          alert('Registration failed: server not reachable. Start server with:\npython -m uvicorn main:app --host 127.0.0.1 --port 8000');
+        }
+      }
+      window.signInUser = async function(email,password){
+        try{ return await origSignIn(email,password); }
+        catch(e){
+          console.error('signInUser wrapper caught', e);
+          alert('Login failed: server not reachable. Start server with:\npython -m uvicorn main:app --host 127.0.0.1 --port 8000');
+        }
+      }
+    })();
+  </script>
+
+</body>
+</html>
